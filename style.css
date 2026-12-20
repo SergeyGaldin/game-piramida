@@ -1,0 +1,739 @@
+:root {
+    --bg1: #0f1026;
+    --bg2: #1b1b3a;
+    --accent: #ffd166;
+    --accent2: #06d6a0;
+    --danger: #ef476f;
+    --text: #f4f4fb;
+    --muted: #9a9ac4;
+    --card: rgba(255, 255, 255, .06);
+    --border: rgba(255, 255, 255, .12);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(900px 600px at 20% -10%, #2b2b6b 0%, transparent 60%),
+        radial-gradient(800px 600px at 90% 110%, #4a1d5e 0%, transparent 55%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment: fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+#app {
+    min-height: 100vh;
+    padding: 16px;
+}
+
+/* ---------- Страницы ---------- */
+.page {
+    display: none;
+}
+
+.page.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: calc(100vh - 32px);
+}
+
+/* ---------- Заставка ---------- */
+.start-card {
+    width: min(580px, 100%);
+    margin: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 36px 32px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+    animation: fadeUp .5s ease both;
+    backdrop-filter: blur(8px);
+}
+
+.logo {
+    font-size: clamp(38px, 8vw, 64px);
+    letter-spacing: .08em;
+    margin: 0;
+    background: linear-gradient(180deg, #ffd166, #ff8fab, #7ad7f0);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 26px rgba(255, 209, 102, .35));
+    font-weight: 800;
+}
+
+.subtitle {
+    margin: 6px 0 22px;
+    color: var(--muted);
+    font-size: 17px;
+}
+
+.rules {
+    text-align: left;
+    background: rgba(0, 0, 0, .22);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+.rules p {
+    margin: 2px 0;
+}
+
+#nameInput {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: rgba(0, 0, 0, .28);
+    color: var(--text);
+    font-size: 18px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    font-family: inherit;
+    text-align: center;
+}
+
+#nameInput:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(255, 209, 102, .16);
+}
+
+#nameInput::placeholder {
+    color: #7b7ba3;
+}
+
+.error {
+    color: var(--danger);
+    min-height: 20px;
+    margin: 8px 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.start-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.hint {
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.hint b {
+    color: var(--accent);
+}
+
+/* ---------- Кнопки ---------- */
+.btn {
+    border: 0;
+    border-radius: 14px;
+    padding: 13px 26px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .2s ease, background .2s;
+    font-family: inherit;
+    color: #101018;
+    white-space: nowrap;
+}
+
+.btn:active {
+    transform: translateY(2px) scale(.98);
+}
+
+.btn-primary {
+    background: linear-gradient(180deg, #ffd166, #f4a261);
+    box-shadow: 0 8px 22px rgba(255, 209, 102, .35);
+}
+
+.btn-primary:hover {
+    box-shadow: 0 12px 28px rgba(255, 209, 102, .55);
+}
+
+.btn-ghost {
+    background: rgba(255, 255, 255, .1);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.btn-ghost:hover {
+    background: rgba(255, 255, 255, .18);
+}
+
+.btn-danger {
+    background: linear-gradient(180deg, #ef476f, #c9184a);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(239, 71, 111, .35);
+}
+
+.btn-danger:hover {
+    box-shadow: 0 12px 28px rgba(239, 71, 111, .55);
+}
+
+.btn-small {
+    padding: 8px 14px;
+    font-size: 14px;
+    border-radius: 10px;
+}
+
+/* ---------- HUD ---------- */
+.hud {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 1100px;
+    margin-bottom: 10px;
+}
+
+.hud-item {
+    flex: 1 1 130px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    min-width: 110px;
+}
+
+.hud-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+}
+
+.hud-item>span:last-child {
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.hud-time>span:last-child {
+    color: var(--accent2);
+    transition: color .2s;
+    display: inline-block;
+    min-width: 4.5ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.hud-time.low>span:last-child {
+    color: var(--danger);
+}
+
+.hud-time.low {
+    border-color: rgba(239, 71, 111, .7);
+    animation: pulseBorder .7s infinite;
+}
+
+@keyframes pulseBorder {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(239, 71, 111, .55);
+    }
+
+    50% {
+        box-shadow: 0 0 0 8px rgba(239, 71, 111, 0);
+    }
+}
+
+#hudScore {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+}
+
+#hudScore.bump {
+    animation: bump .3s ease;
+}
+
+/* ---------- Admin ---------- */
+.admin-bar {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border: 1px dashed rgba(255, 209, 102, .55);
+    border-radius: 12px;
+    background: rgba(255, 209, 102, .08);
+    font-size: 14px;
+    color: var(--accent);
+    position: relative;
+    z-index: 250;
+}
+
+.admin-bar.hidden {
+    display: none;
+}
+
+/* ---------- Подсказка ---------- */
+.prompt {
+    width: 100%;
+    max-width: 1100px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 15px;
+    margin-bottom: 10px;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    line-height: 1.5;
+}
+
+.swatch {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    vertical-align: middle;
+    border: 2px solid rgba(255, 255, 255, .4);
+    box-shadow: 0 0 12px currentColor;
+}
+
+/* ---------- Игровое поле ---------- */
+.playfield {
+    position: relative;
+    width: 100%;
+    max-width: 1100px;
+    height: min(62vh, 620px);
+    min-height: 340px;
+    background:
+        radial-gradient(circle at 50% 112%, rgba(255, 209, 102, .12), transparent 55%),
+        rgba(0, 0, 0, .22);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+/* ---------- Кольца ---------- */
+.ring {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 0 26%, var(--c) 27% 100%);
+    box-shadow:
+        inset 0 6px 12px rgba(255, 255, 255, .22),
+        inset 0 -8px 14px rgba(0, 0, 0, .32),
+        0 8px 20px rgba(0, 0, 0, .45);
+    will-change: left, top, transform;
+    transition: box-shadow .2s, filter .2s;
+}
+
+.ring.draggable {
+    cursor: grab;
+}
+
+.ring.dragging {
+    cursor: grabbing;
+    transform: scale(1.06);
+    z-index: 999 !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .65), 0 0 0 3px var(--accent);
+}
+
+.ring.placed {
+    pointer-events: none;
+}
+
+.ring.floating {
+    cursor: pointer;
+}
+
+.ring.hovered {
+    filter: brightness(1.3) saturate(1.2);
+    box-shadow:
+        inset 0 0 0 3px rgba(255, 255, 255, .85),
+        0 0 28px var(--c);
+}
+
+.ring.collected {
+    animation: popOut .42s ease forwards;
+    pointer-events: none;
+}
+
+.ring.shake {
+    animation: shake .4s ease;
+}
+
+.ring.pop {
+    animation: pop .38s ease;
+}
+
+.ring.shaking {
+    animation: jitter var(--shake, .3s) infinite ease-in-out;
+}
+
+/* ---------- Основание ---------- */
+.base {
+    position: absolute;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffe08a, #d99b2b);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .6);
+    transition: box-shadow .2s, filter .2s;
+}
+
+.base.hint {
+    box-shadow:
+        0 10px 26px rgba(0, 0, 0, .5),
+        0 0 0 3px var(--accent),
+        0 0 34px rgba(255, 209, 102, .75);
+    filter: brightness(1.15);
+}
+
+/* ---------- Цифра на кольце (уровень 3) ---------- */
+.key-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+    pointer-events: none;
+}
+
+/* ---------- Подвал игровой страницы ---------- */
+.game-footer {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+/* ---------- Тост ---------- */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    transform: translate(-50%, 20px);
+    background: rgba(18, 18, 38, .95);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 15px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    z-index: 100;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* ---------- Оверлей «Готов?» ---------- */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 25, .85);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    animation: fadeIn .25s ease;
+    padding: 16px;
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.overlay-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 30px 34px;
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .65);
+    animation: fadeUp .35s ease;
+}
+
+.overlay-icon {
+    font-size: 46px;
+    margin-bottom: 6px;
+}
+
+.overlay-card h3 {
+    margin: 0 0 14px;
+    font-size: 26px;
+    color: var(--accent);
+}
+
+.overlay-task {
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 16px;
+    line-height: 1.55;
+    margin-bottom: 14px;
+    text-align: left;
+}
+
+.overlay-hint {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 20px;
+}
+
+.overlay-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ---------- Финал / рейтинг ---------- */
+.final-card {
+    width: min(820px, 100%);
+    margin: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+    animation: fadeUp .45s ease both;
+    backdrop-filter: blur(8px);
+}
+
+.final-card h2 {
+    margin: 0 0 6px;
+    font-size: 32px;
+    text-align: center;
+    color: var(--accent);
+}
+
+.final-reason {
+    text-align: center;
+    color: var(--muted);
+    margin: 0 0 18px;
+    font-size: 16px;
+}
+
+.final-score {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    padding: 14px;
+    background: rgba(255, 209, 102, .1);
+    border: 1px solid rgba(255, 209, 102, .35);
+    border-radius: 14px;
+    margin-bottom: 24px;
+}
+
+.final-score span {
+    color: var(--accent);
+    font-size: 30px;
+}
+
+.final-card h3 {
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 0 0 4px;
+}
+
+.rating {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 24px;
+    font-size: 15px;
+}
+
+.rating th {
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+}
+
+.rating td {
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+
+.rating tr.me td {
+    color: var(--accent);
+    font-weight: 800;
+}
+
+.rating tr:nth-child(1) td:first-child {
+    color: #ffd166;
+}
+
+.rating tr:nth-child(2) td:first-child {
+    color: #cfd8e3;
+}
+
+.rating tr:nth-child(3) td:first-child {
+    color: #e0a06a;
+}
+
+.rating .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 22px;
+}
+
+.final-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* ---------- Анимации ---------- */
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pop {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.14);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes popOut {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    60% {
+        transform: scale(1.35);
+        opacity: .85;
+    }
+
+    100% {
+        transform: scale(0);
+        opacity: 0;
+    }
+}
+
+@keyframes shake {
+
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0);
+    }
+
+    20% {
+        transform: translate(-8px, 3px) rotate(-5deg);
+    }
+
+    40% {
+        transform: translate(8px, -3px) rotate(5deg);
+    }
+
+    60% {
+        transform: translate(-5px, 2px) rotate(-3deg);
+    }
+
+    80% {
+        transform: translate(5px, -2px) rotate(3deg);
+    }
+}
+
+@keyframes jitter {
+    0% {
+        transform: translate(0, 0) rotate(-2deg);
+    }
+
+    50% {
+        transform: translate(0, -9px) rotate(2deg);
+    }
+
+    100% {
+        transform: translate(0, 0) rotate(-2deg);
+    }
+}
+
+@keyframes bump {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.25);
+        color: var(--accent);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}

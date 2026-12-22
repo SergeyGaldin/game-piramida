@@ -680,7 +680,7 @@ function handleColorPick(item) {
   }
 }
 
-/* УРОВЕНЬ 3 — ПОРЯДОК (клавиатура + тряска) */
+/* УРОВЕНЬ 3 — ТОЧНЫЙ МОМЕНТ (координация по времени) */
 function buildLevel3() {
   const pf = $("#playfield");
   const W = pf.clientWidth;
@@ -690,127 +690,219 @@ function buildLevel3() {
   const sizes = [];
   let guard = 0;
   while (sizes.length < N && guard++ < 600) {
-    const s = randInt(56, 132);
-    if (!sizes.some((x) => Math.abs(x - s) < 18)) sizes.push(s);
+    const s = randInt(64, 132);
+    if (!sizes.some((x) => Math.abs(x - s) < 14)) sizes.push(s);
   }
-  sizes.sort((a, b) => a - b);
-  while (sizes.length < N) sizes.push(140 + sizes.length * 10);
+  sizes.sort((a, b) => b - a);
+  while (sizes.length < N) sizes.push(60 + sizes.length * 8);
 
   const colors = shuffle(PALETTE).slice(0, N);
-  const digits = shuffle([1, 2, 3, 4]);
 
-  const baseW = 230,
+  const baseW = 300,
     baseH = 18;
   const base = document.createElement("div");
   base.className = "base";
+  base.id = "pyramid-base";
   base.style.width = baseW + "px";
   base.style.height = baseH + "px";
   base.style.left = W / 2 - baseW / 2 + "px";
   base.style.top = H - 34 + "px";
   pf.appendChild(base);
 
+  const mark = document.createElement("div");
+  mark.className = "target-mark";
+  mark.id = "target-mark";
+  mark.style.width = "4px";
+  mark.style.height = "70px";
+  mark.style.left = W / 2 - 2 + "px";
+  mark.style.top = H - 34 - 70 + "px";
+  pf.appendChild(mark);
+
+  const tolByRound = [60, 50, 40];
+  const speedByRound = [220, 290, 360];
+  const r = Math.min(S.round, 3) - 1;
+
   const rd = {
     type: 3,
-    rings: [],
-    order: [],
-    nextIdx: 0,
+    sizes,
+    colors,
+    currentIdx: 0,
     stackIndex: 0,
-    stackCX: W / 2,
-    stackTopY: H - 34,
+    baseCenterX: W / 2,
+    baseTopY: H - 34,
+    tolerance: tolByRound[r],
+    speed: speedByRound[r],
+    activeRing: null,
   };
   S.roundData = rd;
 
-  const shakeDur = (0.3 + (S.round - 1) * 0.12).toFixed(2);
+  setPrompt(
+    "Уровень 3 · <b>Точный момент</b> — нажимай <b>ПРОБЕЛ</b>, " +
+      "когда кольцо окажется точно над жёлтой меткой. " +
+      "Промах: −" +
+      LEVEL_CFG[3].penalty +
+      " баллов.",
+  );
 
-  sizes.forEach((size, i) => {
-    const el = document.createElement("div");
-    el.className = "ring ring-key shaking";
-    el.style.width = size + "px";
-    el.style.height = size + "px";
-    el.style.setProperty("--c", colors[i].hex);
-    el.style.setProperty("--shake", shakeDur + "s");
+  spawnNextRing3();
+}
 
-    const label = document.createElement("span");
-    label.className = "key-label";
-    label.textContent = digits[i];
-    el.appendChild(label);
+function spawnNextRing3() {
+  const pf = $("#playfield");
+  const rd = S.roundData;
+  if (!pf || !rd || rd.type !== 3) return;
 
-    let x,
-      y,
-      ok = false,
-      tries = 0;
-    while (!ok && tries++ < 250) {
-      x = rand(10, Math.max(11, W - size - 10));
-      y = rand(10, Math.max(11, H - size - 90));
-      ok = !rd.rings.some((r) => {
-        const rx = parseFloat(r.el.style.left) + r.size / 2;
-        const ry = parseFloat(r.el.style.top) + r.size / 2;
-        return (
-          Math.hypot(rx - (x + size / 2), ry - (y + size / 2)) <
-          (r.size + size) / 2 + 10
-        );
-      });
+  if (rd.currentIdx >= rd.sizes.length) {
+    roundComplete();
+    return;
+  }
+
+  const size = rd.sizes[rd.currentIdx];
+  const color = rd.colors[rd.currentIdx];
+
+  const el = document.createElement("div");
+  el.className = "ring ring-fly";
+  el.style.width = size + "px";
+  el.style.height = size + "px";
+  el.style.setProperty("--c", color.hex);
+  el.style.zIndex = 50;
+
+  const startX = 10;
+  const y = rd.baseTopY - 110 - size / 2;
+
+  el.style.left = startX + "px";
+  el.style.top = y + "px";
+
+  pf.appendChild(el);
+
+  rd.activeRing = {
+    el,
+    size,
+    color,
+    x: startX,
+    y,
+    vx: rd.speed,
+    done: false,
+  };
+
+  startFly3();
+}
+
+function startFly3() {
+  const pf = $("#playfield");
+  const rd = S.roundData;
+  if (!pf || !rd || rd.type !== 3) return;
+
+  let last = performance.now();
+
+  const step = (now) => {
+    if (!S.running || !S.roundData || S.roundData.type !== 3) {
+      S.animId = null;
+      return;
     }
 
-    el.style.left = x + "px";
-    el.style.top = y + "px";
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
 
-    const ring = {
-      el,
-      size,
-      rank: i,
-      digit: digits[i],
-      color: colors[i],
-      placed: false,
-    };
-    rd.rings.push(ring);
-    rd.order.push(i);
-    pf.appendChild(el);
-  });
+    if (S.paused) {
+      S.animId = requestAnimationFrame(step);
+      return;
+    }
 
-  setPrompt(
-    "Уровень 3 · <b>Порядок</b> — нажимай <b>клавиши 1–4</b> в порядке " +
-      "от <b>самого маленького</b> кольца к <b>самому большому</b>. " +
-      "Ошибка: −" +
-      LEVEL_CFG[3].penalty +
-      " баллов и −2 сек.",
-  );
+    const r = rd.activeRing;
+    if (r && !r.done) {
+      const W = pf.clientWidth;
+      r.x += r.vx * dt;
+
+      if (r.x < 5) {
+        r.x = 5;
+        r.vx = Math.abs(r.vx);
+      }
+      if (r.x + r.size > W - 5) {
+        r.x = W - 5 - r.size;
+        r.vx = -Math.abs(r.vx);
+      }
+
+      r.el.style.left = r.x + "px";
+
+      const cx = r.x + r.size / 2;
+      const dist = Math.abs(cx - rd.baseCenterX);
+      const hit = dist <= rd.tolerance;
+
+      const mark = $("#target-mark");
+      if (mark) mark.classList.toggle("hit", hit);
+
+      const base = $("#pyramid-base");
+      if (base) base.classList.toggle("hint", hit);
+    }
+
+    S.animId = requestAnimationFrame(step);
+  };
+
+  stopAnim();
+  S.animId = requestAnimationFrame(step);
+}
+
+function tryFlyRing3() {
+  const rd = S.roundData;
+  if (!rd || rd.type !== 3) return;
+
+  const r = rd.activeRing;
+  if (!r || r.done) return;
+
+  const cx = r.x + r.size / 2;
+  const dist = Math.abs(cx - rd.baseCenterX);
+  const hit = dist <= rd.tolerance;
+
+  if (hit) {
+    r.done = true;
+
+    const mark = $("#target-mark");
+    if (mark) mark.classList.remove("hit");
+    const base = $("#pyramid-base");
+    if (base) base.classList.remove("hint");
+
+    const stackIdx = rd.stackIndex++;
+    const targetLeft = rd.baseCenterX - r.size / 2;
+    const bottomY = rd.baseTopY - stackIdx * 22;
+    const targetTop = bottomY - r.size / 2;
+
+    r.el.style.transition =
+      "left 250ms ease, top 320ms ease, transform 320ms ease";
+    r.el.style.left = targetLeft + "px";
+    r.el.style.top = targetTop + "px";
+    r.el.style.transform = "scale(0.92)";
+
+    addScore(LEVEL_CFG[3].perRing);
+
+    setTimeout(() => {
+      r.el.classList.add("placed");
+      r.el.style.zIndex = 20 + stackIdx;
+      r.el.style.transform = "";
+      r.el.style.transition = "";
+
+      rd.currentIdx++;
+      if (rd.currentIdx >= rd.sizes.length) {
+        roundComplete();
+      } else {
+        spawnNextRing3();
+      }
+    }, 420);
+  } else {
+    addScore(-LEVEL_CFG[3].penalty);
+    shakeEl(r.el, 350);
+    toast("❌ Мимо! −" + LEVEL_CFG[3].penalty);
+  }
 }
 
 function onKeyDown(e) {
   if (!S.running || S.paused) return;
   const rd = S.roundData;
   if (!rd || rd.type !== 3) return;
-  if (e.key < "1" || e.key > "4") return;
-  e.preventDefault();
 
-  const digit = parseInt(e.key, 10);
-  const ring = rd.rings.find((r) => r.digit === digit && !r.placed);
-  if (!ring) return;
-
-  const expected = rd.rings[rd.order[rd.nextIdx]];
-
-  if (ring === expected) {
-    ring.placed = true;
-    ring.el.classList.remove("shaking");
-    rd.nextIdx++;
-
-    const s = rd.stackIndex++;
-    const d = ring.size;
-    const bottomY = rd.stackTopY - s * 24;
-    const cyT = bottomY - d / 2;
-
-    ring.el.style.zIndex = 20 + s;
-    animateTo(ring.el, rd.stackCX - d / 2, cyT - d / 2, 320);
-
-    addScore(LEVEL_CFG[3].perRing);
-    if (rd.nextIdx === rd.order.length) roundComplete();
-  } else {
-    addScore(-LEVEL_CFG[3].penalty);
-    S.timeLeft = Math.max(0, S.timeLeft - 2);
-    updateHUD();
-    shakeEl(ring.el, 420);
-    toast("❌ Не то кольцо! −" + LEVEL_CFG[3].penalty + " и −2 сек");
+  if (e.code === "Space" || e.key === " ") {
+    e.preventDefault();
+    tryFlyRing3();
   }
 }
 

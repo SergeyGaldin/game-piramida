@@ -217,6 +217,9 @@ function startLevel(n) {
 function startRound() {
   stopAnim();
 
+  const qh = $("#queueHint");
+  if (qh) qh.classList.add("hidden");
+
   const pf = $("#playfield");
   pf.innerHTML = "";
   pf.className = "playfield level-" + S.level;
@@ -680,21 +683,24 @@ function handleColorPick(item) {
   }
 }
 
-/* УРОВЕНЬ 3 — ТОЧНЫЙ МОМЕНТ (координация по времени) */
+/* УРОВЕНЬ 3 — ПОРЯДОК (координация по времени + выбор кольца) */
 function buildLevel3() {
   const pf = $("#playfield");
   const W = pf.clientWidth;
   const H = pf.clientHeight;
   const N = 4;
 
-  const sizes = [];
-  let guard = 0;
-  while (sizes.length < N && guard++ < 600) {
-    const s = randInt(64, 132);
-    if (!sizes.some((x) => Math.abs(x - s) < 14)) sizes.push(s);
-  }
-  sizes.sort((a, b) => b - a);
-  while (sizes.length < N) sizes.push(60 + sizes.length * 8);
+  const rawSizes = [120, 100, 80, 60];
+  const sumRaw = rawSizes.reduce((a, s) => a + s, 0);
+  const maxSum = Math.max(200, H - 100);
+  const k = Math.min(1, maxSum / sumRaw);
+  const scaled = rawSizes.map((s) => Math.round(s * k));
+
+  const correctFirst = { size: scaled[0], rank: 0 };
+  const rest = shuffle(
+    scaled.slice(1).map((s, i) => ({ size: s, rank: i + 1 })),
+  );
+  const queue = [correctFirst, ...rest];
 
   const colors = shuffle(PALETTE).slice(0, N);
 
@@ -713,37 +719,42 @@ function buildLevel3() {
   mark.className = "target-mark";
   mark.id = "target-mark";
   mark.style.width = "4px";
-  mark.style.height = "70px";
+  mark.style.height = Math.max(180, H - 60) + "px";
   mark.style.left = W / 2 - 2 + "px";
-  mark.style.top = H - 34 - 70 + "px";
+  mark.style.top = "10px";
   pf.appendChild(mark);
 
   const tolByRound = [60, 50, 40];
-  const speedByRound = [220, 290, 360];
+  const baseSpeedByRound = [250, 400, 550];
   const r = Math.min(S.round, 3) - 1;
 
   const rd = {
     type: 3,
-    sizes,
+    total: N,
+    origSizes: scaled,
     colors,
-    currentIdx: 0,
+    queue,
+    nextExpectedRank: 0,
+    activeRing: null,
     stackIndex: 0,
+    stackHeight: 0,
     baseCenterX: W / 2,
     baseTopY: H - 34,
     tolerance: tolByRound[r],
-    speed: speedByRound[r],
-    activeRing: null,
+    baseSpeed: baseSpeedByRound[r],
+    hintMode: S.round === 1,
   };
   S.roundData = rd;
 
   setPrompt(
-    "Уровень 3 · <b>Точный момент</b> — нажимай <b>ПРОБЕЛ</b>, " +
-      "когда кольцо окажется точно над жёлтой меткой. " +
-      "Промах: −" +
+    "Уровень 3 · <b>Порядок</b> — лови <b>ПРОБЕЛ</b> только <b>нужное</b> кольцо " +
+      "(самое большое из оставшихся). <b>Enter</b> — сменить кольцо. " +
+      "2 отскока — кольцо вернётся в стек. Промах: −" +
       LEVEL_CFG[3].penalty +
-      " баллов.",
+      ".",
   );
 
+  updateQueueHint3(rd);
   spawnNextRing3();
 }
 
@@ -751,37 +762,45 @@ function spawnNextRing3() {
   const pf = $("#playfield");
   const rd = S.roundData;
   if (!pf || !rd || rd.type !== 3) return;
+  if (rd.queue.length === 0) return;
+  if (rd.activeRing && !rd.activeRing.done) return;
 
-  if (rd.currentIdx >= rd.sizes.length) {
-    roundComplete();
-    return;
-  }
-
-  const size = rd.sizes[rd.currentIdx];
-  const color = rd.colors[rd.currentIdx];
+  const next = rd.queue.shift();
+  const fromRight = Math.random() < 0.5;
 
   const el = document.createElement("div");
   el.className = "ring ring-fly";
-  el.style.width = size + "px";
-  el.style.height = size + "px";
+  el.style.width = next.size + "px";
+  el.style.height = next.size + "px";
+
+  const color = rd.colors[next.rank];
   el.style.setProperty("--c", color.hex);
   el.style.zIndex = 50;
 
-  const startX = 10;
-  const y = rd.baseTopY - 110 - size / 2;
+  const startX = fromRight ? pf.clientWidth - next.size - 10 : 10;
+  const y = rd.baseTopY - 110 - next.size / 2;
 
   el.style.left = startX + "px";
   el.style.top = y + "px";
 
+  if (rd.hintMode && next.rank === rd.nextExpectedRank) {
+    el.classList.add("ring-correct");
+  }
+
   pf.appendChild(el);
+
+  const speedBoost = next.rank * 30;
+  const speedJitter = rand(0, 60);
+  const speed = Math.max(120, rd.baseSpeed + speedBoost + speedJitter);
 
   rd.activeRing = {
     el,
-    size,
-    color,
+    size: next.size,
+    rank: next.rank,
     x: startX,
     y,
-    vx: rd.speed,
+    vx: fromRight ? -speed : speed,
+    passes: 0,
     done: false,
   };
 
@@ -804,36 +823,43 @@ function startFly3() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
 
-    if (S.paused) {
-      S.animId = requestAnimationFrame(step);
-      return;
-    }
+    if (!S.paused) {
+      const r = rd.activeRing;
+      if (r && !r.done) {
+        const W = pf.clientWidth;
+        r.x += r.vx * dt;
 
-    const r = rd.activeRing;
-    if (r && !r.done) {
-      const W = pf.clientWidth;
-      r.x += r.vx * dt;
+        if (r.x < 5) {
+          r.x = 5;
+          r.vx = Math.abs(r.vx);
+          r.passes++;
+        }
+        if (r.x + r.size > W - 5) {
+          r.x = W - 5 - r.size;
+          r.vx = -Math.abs(r.vx);
+          r.passes++;
+        }
 
-      if (r.x < 5) {
-        r.x = 5;
-        r.vx = Math.abs(r.vx);
+        r.el.style.left = r.x + "px";
+
+        const cx = r.x + r.size / 2;
+        const dist = Math.abs(cx - rd.baseCenterX);
+        const hit = dist <= rd.tolerance;
+
+        const mark = $("#target-mark");
+        if (mark) mark.classList.toggle("hit", hit);
+        const base = $("#pyramid-base");
+        if (base) base.classList.toggle("hint", hit);
+
+        if (r.passes >= 2 && !r.done) {
+          rd.queue.push({ size: r.size, rank: r.rank });
+          r.el.remove();
+          rd.activeRing = null;
+          if (mark) mark.classList.remove("hit");
+          if (base) base.classList.remove("hint");
+          spawnNextRing3();
+        }
       }
-      if (r.x + r.size > W - 5) {
-        r.x = W - 5 - r.size;
-        r.vx = -Math.abs(r.vx);
-      }
-
-      r.el.style.left = r.x + "px";
-
-      const cx = r.x + r.size / 2;
-      const dist = Math.abs(cx - rd.baseCenterX);
-      const hit = dist <= rd.tolerance;
-
-      const mark = $("#target-mark");
-      if (mark) mark.classList.toggle("hit", hit);
-
-      const base = $("#pyramid-base");
-      if (base) base.classList.toggle("hint", hit);
     }
 
     S.animId = requestAnimationFrame(step);
@@ -843,7 +869,7 @@ function startFly3() {
   S.animId = requestAnimationFrame(step);
 }
 
-function tryFlyRing3() {
+function tryCatch3() {
   const rd = S.roundData;
   if (!rd || rd.type !== 3) return;
 
@@ -851,48 +877,102 @@ function tryFlyRing3() {
   if (!r || r.done) return;
 
   const cx = r.x + r.size / 2;
-  const dist = Math.abs(cx - rd.baseCenterX);
-  const hit = dist <= rd.tolerance;
+  const inZone = Math.abs(cx - rd.baseCenterX) <= rd.tolerance;
 
-  if (hit) {
-    r.done = true;
-
-    const mark = $("#target-mark");
-    if (mark) mark.classList.remove("hit");
-    const base = $("#pyramid-base");
-    if (base) base.classList.remove("hint");
-
-    const stackIdx = rd.stackIndex++;
-    const targetLeft = rd.baseCenterX - r.size / 2;
-    const bottomY = rd.baseTopY - stackIdx * 22;
-    const targetTop = bottomY - r.size / 2;
-
-    r.el.style.transition =
-      "left 250ms ease, top 320ms ease, transform 320ms ease";
-    r.el.style.left = targetLeft + "px";
-    r.el.style.top = targetTop + "px";
-    r.el.style.transform = "scale(0.92)";
-
-    addScore(LEVEL_CFG[3].perRing);
-
-    setTimeout(() => {
-      r.el.classList.add("placed");
-      r.el.style.zIndex = 20 + stackIdx;
-      r.el.style.transform = "";
-      r.el.style.transition = "";
-
-      rd.currentIdx++;
-      if (rd.currentIdx >= rd.sizes.length) {
-        roundComplete();
-      } else {
-        spawnNextRing3();
-      }
-    }, 420);
-  } else {
+  if (!inZone) {
     addScore(-LEVEL_CFG[3].penalty);
     shakeEl(r.el, 350);
     toast("❌ Мимо! −" + LEVEL_CFG[3].penalty);
+    return;
   }
+
+  if (r.rank !== rd.nextExpectedRank) {
+    addScore(-LEVEL_CFG[3].penalty);
+    shakeEl(r.el, 350);
+    toast("❌ Не то кольцо! −" + LEVEL_CFG[3].penalty);
+    return;
+  }
+
+  r.done = true;
+  rd.nextExpectedRank++;
+
+  const mark = $("#target-mark");
+  if (mark) mark.classList.remove("hit");
+  const base = $("#pyramid-base");
+  if (base) base.classList.remove("hint");
+
+  const stackIdx = rd.stackIndex++;
+  const targetLeft = rd.baseCenterX - r.size / 2;
+  const bottomY = rd.baseTopY - rd.stackHeight;
+  const targetTop = bottomY - r.size;
+  rd.stackHeight += r.size;
+
+  r.el.style.transition =
+    "left 250ms ease, top 320ms ease, transform 320ms ease";
+  r.el.style.left = targetLeft + "px";
+  r.el.style.top = targetTop + "px";
+  r.el.style.transform = "scale(0.94)";
+
+  addScore(LEVEL_CFG[3].perRing);
+  updateQueueHint3(rd);
+
+  setTimeout(() => {
+    r.el.classList.add("placed");
+    r.el.style.zIndex = 20 + stackIdx;
+    r.el.style.transform = "";
+    r.el.style.transition = "";
+
+    rd.activeRing = null;
+
+    if (rd.nextExpectedRank >= rd.total) {
+      roundComplete();
+    } else {
+      spawnNextRing3();
+    }
+  }, 420);
+}
+
+function switchRing3() {
+  const rd = S.roundData;
+  if (!rd || rd.type !== 3) return;
+
+  const r = rd.activeRing;
+  if (!r || r.done) return;
+
+  rd.queue.push({ size: r.size, rank: r.rank });
+  r.el.remove();
+  rd.activeRing = null;
+
+  const mark = $("#target-mark");
+  if (mark) mark.classList.remove("hit");
+  const base = $("#pyramid-base");
+  if (base) base.classList.remove("hint");
+
+  spawnNextRing3();
+}
+
+function updateQueueHint3(rd) {
+  const el = $("#queueHint");
+  if (!el) return;
+
+  if (S.level !== 3 || S.round !== 1 || !rd || rd.type !== 3) {
+    el.classList.add("hidden");
+    return;
+  }
+
+  el.classList.remove("hidden");
+
+  let html = "<span>Нужно:</span>";
+  rd.origSizes.forEach((size, i) => {
+    const cls =
+      i < rd.nextExpectedRank
+        ? "done"
+        : i === rd.nextExpectedRank
+          ? "current"
+          : "";
+    html += `<span class="chip ${cls}">${size}</span>`;
+  });
+  el.innerHTML = html;
 }
 
 function onKeyDown(e) {
@@ -902,7 +982,10 @@ function onKeyDown(e) {
 
   if (e.code === "Space" || e.key === " ") {
     e.preventDefault();
-    tryFlyRing3();
+    tryCatch3();
+  } else if (e.code === "Enter" || e.code === "KeyR" || e.code === "Tab") {
+    e.preventDefault();
+    switchRing3();
   }
 }
 
